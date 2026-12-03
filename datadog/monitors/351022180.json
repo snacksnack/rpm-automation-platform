@@ -20,7 +20,7 @@
     "purpose:health",
     "probe_dc:aws:us-east-1",
     "check_type:api-multi",
-    "check_status:paused",
+    "check_status:live",
     "ci_execution_rule:blocking"
   ],
   "type": "synthetics alert"
