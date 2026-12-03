@@ -5,7 +5,7 @@
   "name": "ESP migration — reconciliation pass rate",
   "query": {
     "denominator": "sum:esp_migration.reconcile_result{service:esp-migration-agent}.as_count()",
-    "numerator": "sum:esp_migration.reconcile_result{service:esp-migration-agent,outcome:pass}.as_count()"
+    "numerator": "sum:esp_migration.reconcile_result{outcome:pass,service:esp-migration-agent}.as_count()"
   },
   "sli_specification": {
     "count": {

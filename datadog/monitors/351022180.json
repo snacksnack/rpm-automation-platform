@@ -1,0 +1,27 @@
+{
+  "draft_status": "published",
+  "id": 351022180,
+  "message": "Program Copilot authenticated health check failed — the Access service token no longer gets a non-browser client through the edge, or the Worker behind https://copilot.hihelloreid.com is unhealthy (/api/health `ok` is the Durable Object stats RPC and the UI asset fetch together, RC1-714).\n\n@hire.reid.collins@gmail.com",
+  "multi": false,
+  "name": "[Synthetics] Program Copilot health — UI + /api/health through Access (RC1-715)",
+  "options": {
+    "include_tags": true,
+    "new_host_delay": 300,
+    "notify_audit": false,
+    "on_missing_data": "show_no_data",
+    "synthetics_check_id": "tah-jfy-hf7"
+  },
+  "priority": 4,
+  "query": "no_query",
+  "restricted_roles": null,
+  "tags": [
+    "service:program-copilot",
+    "generated:rc1-715",
+    "purpose:health",
+    "probe_dc:aws:us-east-1",
+    "check_type:api-multi",
+    "check_status:live",
+    "ci_execution_rule:blocking"
+  ],
+  "type": "synthetics alert"
+}

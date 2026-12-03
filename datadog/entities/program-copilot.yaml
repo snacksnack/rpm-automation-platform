@@ -1,0 +1,37 @@
+apiVersion: v3
+kind: service
+metadata:
+  name: program-copilot
+  displayName: Program Copilot
+  description: >-
+    Grounded program-status copilot on Cloudflare Workers (Python/Pyodide):
+    a deterministic schedule engine with Workers AI narration on top, behind
+    Okta OIDC in the Worker and Cloudflare Access at the edge, deployed at
+    copilot.hihelloreid.com. Keyed on the name the telemetry already uses:
+    the LLM Obs ml_app and every service: tag here are program-copilot.
+  owner: reid
+  tags:
+    - platform:cloudflare-workers
+    # Deploys are owner-run `wrangler deploy`, gated by design (the assignment
+    # repo's authorization rule), so nothing emits a deployment event yet.
+    - deploy:manual
+    - gap:no-deploy-events
+    - repo:cloudflare_tpm_agent
+    - ml-app:program-copilot
+  links:
+    - name: Repository
+      type: repo
+      provider: GitHub
+      url: https://github.com/snacksnack/cloudflare_tpm_agent
+    - name: Program Copilot — service dashboard
+      type: dashboard
+      url: https://app.datadoghq.com/dashboard/wgr-zwn-pd4
+    - name: Deployed app (behind Cloudflare Access)
+      type: other
+      url: https://copilot.hihelloreid.com
+spec:
+  lifecycle: production
+  tier: "3"
+  languages:
+    - python
+  type: web

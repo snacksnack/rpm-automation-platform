@@ -1,0 +1,103 @@
+{
+  "config": {
+    "configVariables": [
+      {
+        "id": "10e17f76-9e24-4a7b-a057-6138ddb6d966",
+        "name": "PROGRAM_COPILOT_ACCESS_CLIENT_ID",
+        "type": "global"
+      },
+      {
+        "id": "221a3e00-2e4d-42ae-aaa7-32ca915d2bed",
+        "name": "PROGRAM_COPILOT_ACCESS_CLIENT_SECRET",
+        "type": "global"
+      }
+    ],
+    "steps": [
+      {
+        "allowFailure": false,
+        "assertions": [
+          {
+            "operator": "is",
+            "target": 200,
+            "type": "statusCode"
+          },
+          {
+            "operator": "contains",
+            "property": "content-type",
+            "target": "text/html",
+            "type": "header"
+          }
+        ],
+        "id": "j7p-kdw-sx8",
+        "isCritical": true,
+        "name": "UI shell answers through Access",
+        "request": {
+          "headers": {
+            "CF-Access-Client-Id": "{{ PROGRAM_COPILOT_ACCESS_CLIENT_ID }}",
+            "CF-Access-Client-Secret": "{{ PROGRAM_COPILOT_ACCESS_CLIENT_SECRET }}"
+          },
+          "method": "GET",
+          "timeout": 30,
+          "url": "https://copilot.hihelloreid.com/"
+        },
+        "subtype": "http"
+      },
+      {
+        "allowFailure": false,
+        "assertions": [
+          {
+            "operator": "is",
+            "target": 200,
+            "type": "statusCode"
+          },
+          {
+            "operator": "validatesJSONPath",
+            "target": {
+              "jsonPath": "$.ok",
+              "operator": "is",
+              "targetValue": "true"
+            },
+            "type": "body"
+          }
+        ],
+        "id": "yht-wcd-up4",
+        "isCritical": true,
+        "name": "/api/health reports ok",
+        "request": {
+          "headers": {
+            "CF-Access-Client-Id": "{{ PROGRAM_COPILOT_ACCESS_CLIENT_ID }}",
+            "CF-Access-Client-Secret": "{{ PROGRAM_COPILOT_ACCESS_CLIENT_SECRET }}"
+          },
+          "method": "GET",
+          "timeout": 30,
+          "url": "https://copilot.hihelloreid.com/api/health"
+        },
+        "subtype": "http"
+      }
+    ]
+  },
+  "locations": [
+    "aws:us-east-1"
+  ],
+  "message": "Program Copilot authenticated health check failed — the Access service token no longer gets a non-browser client through the edge, or the Worker behind https://copilot.hihelloreid.com is unhealthy (/api/health `ok` is the Durable Object stats RPC and the UI asset fetch together, RC1-714).\n\n@hire.reid.collins@gmail.com",
+  "name": "Program Copilot health — UI + /api/health through Access (RC1-715)",
+  "options": {
+    "bits_ai_auto_investigate": false,
+    "min_location_failed": 1,
+    "monitor_priority": 4,
+    "retry": {
+      "count": 2,
+      "interval": 30000
+    },
+    "tick_every": 900
+  },
+  "public_id": "tah-jfy-hf7",
+  "status": "live",
+  "subtype": "multi",
+  "tags": [
+    "service:program-copilot",
+    "generated:rc1-715",
+    "purpose:health"
+  ],
+  "type": "api"
+}

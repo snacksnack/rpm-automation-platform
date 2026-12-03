@@ -65,6 +65,19 @@ diff, then either `pull` and commit to keep the edit or `push` to undo it.
 The job never pushes on its own — a workflow that could rewrite the account
 from a branch would make every PR a live change to production observability.
 
+## A recorded create step (RC1-715)
+
+The create verb stays out of `datadog_sync` — but "create objects once via
+API" used to mean scratchpad calls that are gone. The Program Copilot's
+objects kept theirs: `python -m kpi.copilot_assets plan|apply` declares the
+service's dashboard, monitors, SLO and synthetics as payload builders,
+plans by default, and creates only what is missing, idempotent by name.
+After the first apply the exported JSON here is the record, exactly like
+every other hand-built object; the module is the recorded bootstrap, not a
+second source of truth. The Access service-token credentials for the
+authenticated synthetic travel environment → secure variables in-process,
+never through a file (`docs/delivery/program-copilot-datadog.md`).
+
 ## Things the API taught us
 
 Recorded because each one cost a debugging round, and the stripping rules in
