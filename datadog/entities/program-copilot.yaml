@@ -35,3 +35,11 @@ spec:
   languages:
     - python
   type: web
+datadog:
+  pipelines:
+    fingerprints:
+      - "b_ldUeVafwJX"   # CI
+  codeLocations:
+    - repositoryURL: https://github.com/snacksnack/cloudflare_tpm_agent
+      paths:
+        - "**"

@@ -1,8 +1,9 @@
 {
-  "description": "Share of time the Program Copilot edge answers at copilot.hihelloreid.com with Cloudflare Access still in front (the anonymous 302-to-login check, every 15 min from aws:us-east-1). Worker-level health joins when the authenticated synthetic goes live (RC1-715). 99%/30d is a conservative floor to be ratcheted from a full window.",
+  "description": "Share of time the Program Copilot edge answers at copilot.hihelloreid.com with Cloudflare Access still in front (anonymous 302-to-login check) AND the Worker behind it is healthy (authenticated UI + /api/health via the Access service token), every 15 min from aws:us-east-1. Both synthetics live since 2026-12-03 (RC1-715). 99%/30d is a conservative floor to be ratcheted from a full window.",
   "id": "ede75d8782175f35bebc2f402301ffed",
   "monitor_ids": [
-    351022177
+    351022177,
+    351022180
   ],
   "monitor_tags": [],
   "name": "Program Copilot availability",
