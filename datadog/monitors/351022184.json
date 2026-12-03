@@ -1,0 +1,30 @@
+{
+  "draft_status": "published",
+  "id": 351022184,
+  "message": "{{#is_alert}}More than 5 Program Copilot turns fell back to deterministic-only answers in the trailing day for outcome {{outcome.name}}.{{/is_alert}}\n{{#is_warning}}A Program Copilot turn fell back (outcome {{outcome.name}}) — one is worth a look at this traffic level.{{/is_warning}}\n\noutcome:fallback_ai_error = the Workers AI call failed — model or AI Gateway availability; check the gateway log.\noutcome:fallback_validator_rejected = the model answered but the explanation validator refused the text — a quality regression, and the tokens were billed (usage rides on the span, so the spend monitor still sees it).\n\nUsers are not down either way: every turn still answered with the deterministic facts (ADR-005 / RC1-726 in the agent repo).\n\n@hire.reid.collins@gmail.com",
+  "multi": true,
+  "name": "Program Copilot narration fallbacks — by outcome (RC1-715)",
+  "options": {
+    "groupby_simple_monitor": false,
+    "include_tags": false,
+    "new_host_delay": 300,
+    "notify_audit": false,
+    "notify_no_data": false,
+    "on_missing_data": "default",
+    "renotify_interval": 0,
+    "thresholds": {
+      "critical": 5.0,
+      "warning": 0.0
+    }
+  },
+  "priority": 4,
+  "query": "llm-observability(\"ml_app:program-copilot @meta.span.kind:workflow -outcome:narrated\").index(\"*\").rollup(\"count\").by(\"outcome\").last(\"1d\") > 5",
+  "restricted_roles": null,
+  "tags": [
+    "rc1:715",
+    "service:program-copilot",
+    "fleet:llm-obs",
+    "generated:manual"
+  ],
+  "type": "llm-observability alert"
+}

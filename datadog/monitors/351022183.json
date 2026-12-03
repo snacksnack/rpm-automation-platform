@@ -1,0 +1,28 @@
+{
+  "draft_status": "published",
+  "id": 351022183,
+  "message": "{{#is_alert}}Program Copilot LLM spend in the trailing 24h is over $1.0 — ~1,150 narrated turns at the measured $0.00087/turn, an order of magnitude past any plausible reviewer traffic. Suspect a loop or abuse.{{/is_alert}}\n{{#is_warning}}Program Copilot LLM spend in the trailing 24h is over $0.25 — ~290 turns; worth a glance, not a page.{{/is_warning}}\n\nCost here is the emission's own estimate at the published Workers AI unit prices (ADR-005 in the agent repo); the AI Gateway log is the billing ground truth. The metric is nanodollars; the query divides by 1e9 so the thresholds read in dollars. env:dev is deliberately included — local dev bills the same Workers AI account. Triage on the service dashboard: volume spike (turn count up, cost/turn flat) vs price change (cost/turn up: prompt growth or a model swap).\n\n@hire.reid.collins@gmail.com",
+  "multi": false,
+  "name": "Program Copilot LLM spend — daily (RC1-715)",
+  "options": {
+    "include_tags": false,
+    "new_host_delay": 300,
+    "notify_audit": false,
+    "notify_no_data": false,
+    "renotify_interval": 0,
+    "thresholds": {
+      "critical": 1.0,
+      "warning": 0.25
+    }
+  },
+  "priority": 4,
+  "query": "sum(last_1d):sum:ml_obs.span.llm.total.cost{ml_app:program-copilot}.as_count() / 1000000000 > 1.0",
+  "restricted_roles": null,
+  "tags": [
+    "rc1:715",
+    "service:program-copilot",
+    "fleet:llm-obs",
+    "generated:manual"
+  ],
+  "type": "query alert"
+}

@@ -1,0 +1,46 @@
+{
+  "config": {
+    "assertions": [
+      {
+        "operator": "is",
+        "target": 302,
+        "type": "statusCode"
+      },
+      {
+        "operator": "contains",
+        "property": "location",
+        "target": "cloudflareaccess.com",
+        "type": "header"
+      }
+    ],
+    "request": {
+      "method": "GET",
+      "timeout": 30,
+      "url": "https://copilot.hihelloreid.com/"
+    }
+  },
+  "locations": [
+    "aws:us-east-1"
+  ],
+  "message": "Program Copilot edge check failed — an anonymous GET of https://copilot.hihelloreid.com/ should 302 to the hihelloreid.cloudflareaccess.com login with zero app bytes (RC1-717's verified posture). A timeout or 5xx means the edge or DNS is down; a 200 means Cloudflare Access is no longer protecting the app, which is worse. Serves as the availability SLO's monitor.\n\n@hire.reid.collins@gmail.com",
+  "name": "Program Copilot edge up — copilot.hihelloreid.com (RC1-715)",
+  "options": {
+    "bits_ai_auto_investigate": false,
+    "min_location_failed": 1,
+    "monitor_priority": 4,
+    "retry": {
+      "count": 2,
+      "interval": 30000
+    },
+    "tick_every": 900
+  },
+  "public_id": "s6f-zwf-pku",
+  "status": "live",
+  "subtype": "http",
+  "tags": [
+    "service:program-copilot",
+    "generated:rc1-715",
+    "purpose:availability"
+  ],
+  "type": "api"
+}

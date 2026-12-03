@@ -1,0 +1,429 @@
+{
+  "description": "Program Copilot service pane (RC1-715): availability, turn outcomes, LLM spend and latency over the RC1-714 emission. Exported to tpm-automation-platform datadog/dashboards/.",
+  "experience_type": "default",
+  "id": "wgr-zwn-pd4",
+  "layout_type": "ordered",
+  "notify_list": null,
+  "restricted_roles": [],
+  "template_variables": null,
+  "title": "Program Copilot — service",
+  "widgets": [
+    {
+      "definition": {
+        "background_color": "white",
+        "content": "# Program Copilot — service\n\nGrounded program-status copilot on Cloudflare Workers (Python), deployed at copilot.hihelloreid.com behind Okta OIDC + Cloudflare Access. Emission: one LLM Obs trace per Workers AI call, metadata-only by allowlist (`ml_app:program-copilot`, agent repo RC1-714/ADR-005). Assets as code: tpm-automation-platform RC1-715.\n\n**Outcomes** (one per AI-attempted turn, RC1-714): `narrated` — model explanation passed validation; `fallback_ai_error` — the Workers AI call failed, deterministic facts answered alone (model/gateway availability); `fallback_validator_rejected` — the model answered but the validator refused the text (quality regression; tokens still billed, so usage rides on the span). Deterministic-only turns (refusals, clarifications, no citations) emit nothing. `env:prod` appears once the deployed Worker gets its DD_API_KEY secret (owner-gated); `env:dev` is local development, which bills the same Workers AI account.",
+        "font_size": "14",
+        "text_align": "left",
+        "type": "note"
+      },
+      "id": 2925381089943733
+    },
+    {
+      "definition": {
+        "layout_type": "ordered",
+        "title": "Availability",
+        "type": "group",
+        "widgets": [
+          {
+            "definition": {
+              "show_error_budget": true,
+              "slo_id": "ede75d8782175f35bebc2f402301ffed",
+              "time_windows": [
+                "30d"
+              ],
+              "title": "Availability SLO — 99% / 30d",
+              "type": "slo",
+              "view_mode": "overall",
+              "view_type": "detail"
+            },
+            "id": 6170247943788999
+          },
+          {
+            "definition": {
+              "background_color": "gray",
+              "content": "Backed by the anonymous **edge-up** synthetic (302-to-Access-login every 15 min — a 200 would mean the protection is gone). The **authenticated health** synthetic (UI + /api/health via the Access service token) joins the SLO once its secure variables carry real credentials.",
+              "font_size": "14",
+              "text_align": "left",
+              "type": "note"
+            },
+            "id": 7759476045643267
+          }
+        ]
+      },
+      "id": 2490647468463746
+    },
+    {
+      "definition": {
+        "layout_type": "ordered",
+        "title": "Traffic & outcomes",
+        "type": "group",
+        "widgets": [
+          {
+            "definition": {
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "formula": "query1"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "sum:ml_obs.trace{ml_app:program-copilot} by {env}.as_count()"
+                    }
+                  ],
+                  "response_format": "timeseries"
+                }
+              ],
+              "title": "Chat turns with an AI call, by env",
+              "type": "timeseries"
+            },
+            "id": 6926499978213157
+          },
+          {
+            "definition": {
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "formula": "query1"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "data_source": "llm_observability",
+                      "group_by": [
+                        {
+                          "facet": "outcome",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ],
+                      "name": "query1",
+                      "search": {
+                        "query": "ml_app:program-copilot @meta.span.kind:workflow"
+                      }
+                    }
+                  ],
+                  "response_format": "timeseries"
+                }
+              ],
+              "title": "Turn outcomes over time",
+              "type": "timeseries"
+            },
+            "id": 4689407364191515
+          },
+          {
+            "definition": {
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "formulas": [
+                    {
+                      "formula": "query1"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "data_source": "llm_observability",
+                      "name": "query1",
+                      "search": {
+                        "query": "ml_app:program-copilot @meta.span.kind:workflow outcome:narrated"
+                      }
+                    }
+                  ],
+                  "response_format": "scalar"
+                }
+              ],
+              "title": "Narrated turns",
+              "type": "query_value"
+            },
+            "id": 7458397932127275
+          },
+          {
+            "definition": {
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "formulas": [
+                    {
+                      "formula": "query1"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "data_source": "llm_observability",
+                      "name": "query1",
+                      "search": {
+                        "query": "ml_app:program-copilot @meta.span.kind:workflow outcome:fallback_ai_error"
+                      }
+                    }
+                  ],
+                  "response_format": "scalar"
+                }
+              ],
+              "title": "Model failures (fallback_ai_error)",
+              "type": "query_value"
+            },
+            "id": 7241675975052358
+          },
+          {
+            "definition": {
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "formulas": [
+                    {
+                      "formula": "query1"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "data_source": "llm_observability",
+                      "name": "query1",
+                      "search": {
+                        "query": "ml_app:program-copilot @meta.span.kind:workflow outcome:fallback_validator_rejected"
+                      }
+                    }
+                  ],
+                  "response_format": "scalar"
+                }
+              ],
+              "title": "Validator fallbacks (fallback_validator_rejected)",
+              "type": "query_value"
+            },
+            "id": 4058460113384881
+          }
+        ]
+      },
+      "id": 4497742310486296
+    },
+    {
+      "definition": {
+        "layout_type": "ordered",
+        "title": "Spend & tokens",
+        "type": "group",
+        "widgets": [
+          {
+            "definition": {
+              "autoscale": false,
+              "precision": 4,
+              "requests": [
+                {
+                  "formulas": [
+                    {
+                      "formula": "query1 / 1000000000"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "sum:ml_obs.span.llm.total.cost{ml_app:program-copilot}.as_count()"
+                    }
+                  ],
+                  "response_format": "scalar"
+                }
+              ],
+              "title": "Estimated spend ($, window)",
+              "type": "query_value"
+            },
+            "id": 5523272048899887
+          },
+          {
+            "definition": {
+              "autoscale": false,
+              "precision": 5,
+              "requests": [
+                {
+                  "formulas": [
+                    {
+                      "formula": "query1 / 1000000000 / clamp_min(query2, 1)"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "sum:ml_obs.span.llm.total.cost{ml_app:program-copilot}.as_count()"
+                    },
+                    {
+                      "aggregator": "sum",
+                      "data_source": "metrics",
+                      "name": "query2",
+                      "query": "sum:ml_obs.span{ml_app:program-copilot,span_kind:llm}.as_count()"
+                    }
+                  ],
+                  "response_format": "scalar"
+                }
+              ],
+              "title": "Avg cost per AI call ($)",
+              "type": "query_value"
+            },
+            "id": 1550939544561984
+          },
+          {
+            "definition": {
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "formula": "query1"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "sum:ml_obs.span.llm.total.cost{ml_app:program-copilot} by {env}.as_count()"
+                    }
+                  ],
+                  "response_format": "timeseries"
+                }
+              ],
+              "title": "Estimated spend over time by env (nanodollars)",
+              "type": "timeseries"
+            },
+            "id": 1970102413645753
+          },
+          {
+            "definition": {
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "formula": "query1"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "sum:ml_obs.span.llm.input.tokens{ml_app:program-copilot} by {env}.as_count()"
+                    }
+                  ],
+                  "response_format": "timeseries"
+                }
+              ],
+              "title": "Input tokens by env",
+              "type": "timeseries"
+            },
+            "id": 8707825814117464
+          },
+          {
+            "definition": {
+              "requests": [
+                {
+                  "display_type": "bars",
+                  "formulas": [
+                    {
+                      "formula": "query1"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "sum:ml_obs.span.llm.output.tokens{ml_app:program-copilot} by {env}.as_count()"
+                    }
+                  ],
+                  "response_format": "timeseries"
+                }
+              ],
+              "title": "Output tokens by env",
+              "type": "timeseries"
+            },
+            "id": 637218452482977
+          }
+        ]
+      },
+      "id": 3024496241216167
+    },
+    {
+      "definition": {
+        "layout_type": "ordered",
+        "title": "Latency",
+        "type": "group",
+        "widgets": [
+          {
+            "definition": {
+              "requests": [
+                {
+                  "display_type": "line",
+                  "formulas": [
+                    {
+                      "formula": "query1"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "avg:ml_obs.span.duration{ml_app:program-copilot} by {span_kind}"
+                    }
+                  ],
+                  "response_format": "timeseries"
+                }
+              ],
+              "title": "Span duration by kind (s) — avg",
+              "type": "timeseries"
+            },
+            "id": 4374411949087850
+          },
+          {
+            "definition": {
+              "requests": [
+                {
+                  "display_type": "line",
+                  "formulas": [
+                    {
+                      "formula": "query1"
+                    }
+                  ],
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "query1",
+                      "query": "max:ml_obs.span.duration{ml_app:program-copilot} by {span_kind}"
+                    }
+                  ],
+                  "response_format": "timeseries"
+                }
+              ],
+              "title": "Span duration by kind (s) — max",
+              "type": "timeseries"
+            },
+            "id": 448290682016726
+          }
+        ]
+      },
+      "id": 129893917520852
+    }
+  ]
+}
