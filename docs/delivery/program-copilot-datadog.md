@@ -17,8 +17,8 @@ with `outcome:` one of `narrated`, `fallback_ai_error`,
 | Catalog entity | `program-copilot` | pushed, `catalog_sync diff` clean |
 | Dashboard "Program Copilot — service" | `wgr-zwn-pd4` | live, reading data |
 | Edge-up synthetic | `s6f-zwf-pku` (monitor 351022177) | live, passing |
-| Authenticated health synthetic | `tah-jfy-hf7` (monitor 351022180) | **paused** — see below |
-| Availability SLO | `ede75d8782175f35bebc2f402301ffed` | live, 100% |
+| Authenticated health synthetic | `tah-jfy-hf7` (monitor 351022180) | live, passing (activated 2026-12-03) |
+| Availability SLO | `ede75d8782175f35bebc2f402301ffed` | live, 100%, over both synthetics |
 | LLM spend monitor | 351022183 | live |
 | Narration fallback monitor | 351022184 | live |
 
@@ -85,10 +85,12 @@ synthetic's monitor, tagged `service:program-copilot` so the scorecard's
 Has-an-SLO rule passes on merit): **available = the production hostname
 answers and Cloudflare Access is intact.** The test asserts the anonymous
 302-to-Access-login posture — a 200 would mean the protection is gone, so
-the check guards the auth layer as much as uptime. It deliberately excludes
-Worker health until the authenticated synthetic goes live (a paused
-monitor would poison the window); when that happens, add monitor 351022180
-to the SLO's `monitor_ids` and push. 99%/30d (~7.2h budget) is a
+the check guards the auth layer as much as uptime. It initially excluded Worker
+health (a paused monitor would poison the window); the owner supplied the
+service-token credentials on 2026-12-03, the health test went live and
+passed its first triggered run (both steps, all assertions), and monitor
+351022180 joined `monitor_ids` the same day — available now also means
+the Worker answers `/api/health` with `ok: true` through Access. 99%/30d (~7.2h budget) is a
 conservative floor to ratchet from a full window, as the estate's other
 availability SLOs did.
 
@@ -105,7 +107,7 @@ non-browser client (the same path `seed.py` uses).
 The service-token secret exists only with the owner (Access shows it once;
 it is in no file on this machine), so apply created the variables with an
 `UNSET` placeholder and the test **paused** — explicitly parked, not
-failing. To activate:
+failing. The owner activated it on 2026-12-03 with exactly this command:
 
 ```
 CF_ACCESS_CLIENT_ID=… CF_ACCESS_CLIENT_SECRET=… \
@@ -113,9 +115,8 @@ CF_ACCESS_CLIENT_ID=… CF_ACCESS_CLIENT_SECRET=… \
 ```
 
 which rewrites the two secure variables from the environment (their values
-never touch a file or the terminal) and flips the test live; then
-`datadog_sync pull` and commit the status change, and add monitor
-351022180 to the SLO.
+never touch a file or the terminal) and flips the test live; the status
+flip was pulled and committed, and monitor 351022180 added to the SLO.
 
 ## Verification: mocked vs live
 
@@ -157,11 +158,11 @@ own ticket if the service outlives the assignment.
 
 ## CI Visibility toggle
 
-Per-repo and UI-only (the RC1-634 lesson). The Datadog GitHub App already
-covers `cloudflare_tpm_agent`; the toggle was reached at Software Delivery
-→ Settings → CI/CD Optimization → GitHub Actions but the final click is
-the owner's. $0 either way — billing is per committer and the account
-already has its one. After flipping it, confirm with a pipeline-events
-search on `@git.repository.name:snacksnack/cloudflare_tpm_agent`
-(owner-qualified) once a workflow has run, then entity pipeline
-fingerprints can follow.
+Per-repo and UI-only (the RC1-634 lesson). The Datadog GitHub App covers
+`cloudflare_tpm_agent`; the owner flipped the toggle on 2026-12-03 ($0 —
+billing is per committer and the account already has its one). Events flow
+only for runs after the flip, so a green CI run was re-run to prove the
+pipe; confirmed with a pipeline-events search on
+`@git.repository.name:snacksnack/cloudflare_tpm_agent` (owner-qualified).
+The CI pipeline fingerprint read from that event
+(`b_ldUeVafwJX`) now rides on the entity with the repo codeLocation.
