@@ -7,9 +7,9 @@
         "type": "statusCode"
       },
       {
-        "operator": "contains",
+        "operator": "matches",
         "property": "location",
-        "target": "cloudflareaccess.com",
+        "target": "^https://hihelloreid\\.cloudflareaccess\\.com/",
         "type": "header"
       }
     ],

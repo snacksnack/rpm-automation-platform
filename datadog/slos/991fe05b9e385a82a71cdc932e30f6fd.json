@@ -4,8 +4,8 @@
   "monitor_tags": [],
   "name": "Launch Planner — API request success",
   "query": {
-    "denominator": "sum:launch_planner.request{service:launch-planner-agent,env:prod,!endpoint:unmatched}.as_count()",
-    "numerator": "sum:launch_planner.request{service:launch-planner-agent,env:prod,!endpoint:unmatched,!outcome:server_error}.as_count()"
+    "denominator": "sum:launch_planner.request{env:prod,service:launch-planner-agent,!endpoint:unmatched}.as_count()",
+    "numerator": "sum:launch_planner.request{env:prod,service:launch-planner-agent,!endpoint:unmatched,!outcome:server_error}.as_count()"
   },
   "sli_specification": {
     "count": {

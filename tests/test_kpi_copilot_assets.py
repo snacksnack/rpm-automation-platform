@@ -56,23 +56,28 @@ def test_edge_test_asserts_the_access_posture_not_just_uptime():
     assert "follow_redirects" not in payload["config"]["request"]
     kinds = {(a["type"], a.get("operator")) for a in payload["config"]["assertions"]}
     assert ("statusCode", "is") in kinds
-    assert any(
-        a["type"] == "header" and "cloudflareaccess.com" in a["target"]
-        for a in payload["config"]["assertions"]
-    )
+    header_asserts = [
+        a for a in payload["config"]["assertions"] if a["type"] == "header"
+    ]
+    # Anchored regex, not a substring: `contains cloudflareaccess.com` would
+    # also match that string anywhere in an attacker-chosen redirect.
+    assert [(a["operator"], a["target"]) for a in header_asserts] == [
+        ("matches", ca.ACCESS_LOGIN_PATTERN)
+    ]
+    assert ca.ACCESS_LOGIN_PATTERN.startswith("^https://")
     assert payload["status"] == "live"
 
 
 def test_health_test_references_secure_variables_never_values():
     payload = ca.health_test_payload(
-        {ca.VAR_CLIENT_ID: "vid", ca.VAR_CLIENT_SECRET: "vsec"}, live=False
+        dict(zip(ca.SYNTHETIC_VARIABLE_NAMES, ("vid", "vsec"), strict=True)), live=False
     )
     text = json.dumps(payload)
     assert "{{ PROGRAM_COPILOT_ACCESS_CLIENT_ID }}" in text
     assert "{{ PROGRAM_COPILOT_ACCESS_CLIENT_SECRET }}" in text
     assert payload["status"] == "paused"
     names = {v["name"] for v in payload["config"]["configVariables"]}
-    assert names == {ca.VAR_CLIENT_ID, ca.VAR_CLIENT_SECRET}
+    assert names == set(ca.SYNTHETIC_VARIABLE_NAMES)
     steps = payload["config"]["steps"]
     assert [s["request"]["url"] for s in steps] == [
         "https://copilot.hihelloreid.com/",
@@ -147,8 +152,8 @@ class _Recorder(httpx.MockTransport):
         if path == "/api/v1/synthetics/variables":
             variables = (
                 [
-                    {"name": ca.VAR_CLIENT_ID, "id": "v1"},
-                    {"name": ca.VAR_CLIENT_SECRET, "id": "v2"},
+                    {"name": name, "id": f"v{i + 1}"}
+                    for i, name in enumerate(ca.SYNTHETIC_VARIABLE_NAMES)
                 ]
                 if self.existing
                 else []
@@ -231,7 +236,7 @@ def test_apply_is_idempotent_when_everything_exists(monkeypatch):
 def test_apply_with_credentials_updates_variables_and_unpauses(monkeypatch):
     transport = _Recorder(existing=True)
     _patched_client(monkeypatch, transport)
-    env = {ca.ENV_CLIENT_ID: "real-id", ca.ENV_CLIENT_SECRET: "real-secret"}
+    env = dict(zip(ca.ACCESS_ENV_NAMES, ("real-id", "real-value"), strict=True))
     ca.run("apply", env=env)
     assert ("PUT", "/api/v1/synthetics/variables/v1") in transport.mutations
     assert ("PUT", "/api/v1/synthetics/variables/v2") in transport.mutations

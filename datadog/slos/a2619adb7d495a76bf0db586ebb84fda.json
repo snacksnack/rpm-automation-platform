@@ -5,7 +5,7 @@
   "name": "ESP migration — discovery report success",
   "query": {
     "denominator": "sum:esp_migration.pipeline_run{service:esp-migration-agent,stage:discovery}.as_count()",
-    "numerator": "sum:esp_migration.pipeline_run{service:esp-migration-agent,stage:discovery,outcome:success}.as_count()"
+    "numerator": "sum:esp_migration.pipeline_run{outcome:success,service:esp-migration-agent,stage:discovery}.as_count()"
   },
   "sli_specification": {
     "count": {

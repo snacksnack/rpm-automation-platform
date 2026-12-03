@@ -48,14 +48,23 @@ SERVICE = "program-copilot"
 ML_APP = "program-copilot"
 
 #: Environment names the Access service-token credentials arrive under —
-#: the same pair `scripts/seed.py` in the agent repo reads.
-ENV_CLIENT_ID = "CF_ACCESS_CLIENT_ID"
-ENV_CLIENT_SECRET = "CF_ACCESS_CLIENT_SECRET"
-
-#: Secure synthetics global variables carrying those credentials.
-VAR_CLIENT_ID = "PROGRAM_COPILOT_ACCESS_CLIENT_ID"
-VAR_CLIENT_SECRET = "PROGRAM_COPILOT_ACCESS_CLIENT_SECRET"
+#: the same pair `scripts/seed.py` in the agent repo reads — and the secure
+#: synthetics global variables carrying them, in the same order. Parallel
+#: tuples indexed by position, never zipped with the values: CodeQL's tuple
+#: tracking is imprecise enough to taint a *name* destructured next to a
+#: credential and then flag printing the name (RC1-359's lesson, re-learned
+#: on PR #131).
+ACCESS_ENV_NAMES = ("CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET")
+SYNTHETIC_VARIABLE_NAMES = (
+    "PROGRAM_COPILOT_ACCESS_CLIENT_ID",
+    "PROGRAM_COPILOT_ACCESS_CLIENT_SECRET",
+)
 PLACEHOLDER = "UNSET"
+
+#: The Access login origin the edge test's redirect must point at. Anchored:
+#: a `contains cloudflareaccess.com` would also match that string anywhere
+#: in an attacker-chosen URL (py/incomplete-url-substring-sanitization).
+ACCESS_LOGIN_PATTERN = r"^https://hihelloreid\.cloudflareaccess\.com/"
 
 EDGE_TEST = "Program Copilot edge up — copilot.hihelloreid.com (RC1-715)"
 HEALTH_TEST = "Program Copilot health — UI + /api/health through Access (RC1-715)"
@@ -126,8 +135,8 @@ def edge_test_payload() -> dict[str, Any]:
                 {
                     "type": "header",
                     "property": "location",
-                    "operator": "contains",
-                    "target": "cloudflareaccess.com",
+                    "operator": "matches",
+                    "target": ACCESS_LOGIN_PATTERN,
                 },
             ],
         },
@@ -170,8 +179,8 @@ def health_test_payload(
     non-browser client, through the edge.
     """
     headers = {
-        "CF-Access-Client-Id": "{{ " + VAR_CLIENT_ID + " }}",
-        "CF-Access-Client-Secret": "{{ " + VAR_CLIENT_SECRET + " }}",
+        "CF-Access-Client-Id": "{{ " + SYNTHETIC_VARIABLE_NAMES[0] + " }}",
+        "CF-Access-Client-Secret": "{{ " + SYNTHETIC_VARIABLE_NAMES[1] + " }}",
     }
     return {
         "name": HEALTH_TEST,
@@ -180,7 +189,7 @@ def health_test_payload(
         "config": {
             "configVariables": [
                 {"type": "global", "name": name, "id": var_ids[name]}
-                for name in (VAR_CLIENT_ID, VAR_CLIENT_SECRET)
+                for name in SYNTHETIC_VARIABLE_NAMES
             ],
             "steps": [
                 {
@@ -746,8 +755,13 @@ def _post(http: httpx.Client, path: str, payload: dict) -> dict:
 def run(cmd: str, env: dict[str, str] | None = None) -> list[str]:
     """plan: report; apply: create what is missing. Returns report lines."""
     env = os.environ if env is None else env
-    creds = env.get(ENV_CLIENT_ID), env.get(ENV_CLIENT_SECRET)
-    have_creds = all(creds)
+    # Values indexed by variable name through dict lookups only; the names
+    # never share a tuple with a value, so the printed report lines carry
+    # provenance-clean names (see ACCESS_ENV_NAMES).
+    supplied = {
+        SYNTHETIC_VARIABLE_NAMES[i]: env.get(ACCESS_ENV_NAMES[i]) for i in range(2)
+    }
+    have_creds = all(supplied.values())
     lines: list[str] = []
     apply = cmd == "apply"
 
@@ -756,7 +770,8 @@ def run(cmd: str, env: dict[str, str] | None = None) -> list[str]:
 
         # 1. Secure variables for the Access service token.
         var_ids: dict[str, str] = {}
-        for name, value in ((VAR_CLIENT_ID, creds[0]), (VAR_CLIENT_SECRET, creds[1])):
+        for name in SYNTHETIC_VARIABLE_NAMES:
+            value = supplied[name]
             if name in state["variables"]:
                 var_ids[name] = state["variables"][name]
                 if have_creds:
@@ -862,9 +877,10 @@ def run(cmd: str, env: dict[str, str] | None = None) -> list[str]:
         )
         if not have_creds:
             lines.append(
-                f"note: {VAR_CLIENT_ID}/{VAR_CLIENT_SECRET} hold placeholders and "
-                f"the health test is paused. Re-run apply with {ENV_CLIENT_ID} "
-                f"and {ENV_CLIENT_SECRET} exported to set them and go live."
+                f"note: {SYNTHETIC_VARIABLE_NAMES[0]}/{SYNTHETIC_VARIABLE_NAMES[1]} "
+                "hold placeholders and the health test is paused. Re-run apply "
+                f"with {ACCESS_ENV_NAMES[0]} and {ACCESS_ENV_NAMES[1]} exported "
+                "to set them and go live."
             )
     return lines
 
